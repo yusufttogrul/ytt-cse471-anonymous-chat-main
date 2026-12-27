@@ -1,0 +1,10 @@
+# IP addresses of all gateway nodes. Each gateway uses the ones it can reach directly.
+# link A-B
+10.71.12.2
+10.71.12.3
+# link B-C
+10.71.23.2
+10.71.23.3
+# link C-A
+10.71.31.2
+10.71.31.3
