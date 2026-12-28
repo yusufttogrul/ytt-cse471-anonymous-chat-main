@@ -1,0 +1,72 @@
+# Three subnets whose gateways form a triangle, so there is a real loop:
+#
+#   subnet A: alice, bob, gw-a      gw-a ---- gw-b
+#   subnet B: carol, gw-b              \      /
+#   subnet C: dave,  gw-c                gw-c
+#
+# Each window is at http://localhost:<port>/vnc.html?autoconnect=1&resize=scale
+
+name: ytt-chat
+
+x-node: &node
+  image: ytt-chat
+  pull_policy: never
+  cap_add: [NET_RAW]
+  volumes:
+    - ./shared:/shared
+
+x-gateway: &gateway
+  <<: *node
+  command: ["--gateway"]
+  volumes:
+    - ./shared:/shared
+    - ./gateways.txt:/app/gateways.txt
+
+services:
+  alice:
+    <<: *node
+    ports: ["127.0.0.1:6081:6080"]
+    networks: [subnet-a]
+  bob:
+    <<: *node
+    ports: ["127.0.0.1:6082:6080"]
+    networks: [subnet-a]
+  gw-a:
+    <<: *gateway
+    ports: ["127.0.0.1:6083:6080"]
+    networks:
+      subnet-a:
+      link-ab: {ipv4_address: 10.71.12.2}
+      link-ca: {ipv4_address: 10.71.31.3}
+
+  carol:
+    <<: *node
+    ports: ["127.0.0.1:6084:6080"]
+    networks: [subnet-b]
+  gw-b:
+    <<: *gateway
+    ports: ["127.0.0.1:6085:6080"]
+    networks:
+      subnet-b:
+      link-ab: {ipv4_address: 10.71.12.3}
+      link-bc: {ipv4_address: 10.71.23.2}
+
+  dave:
+    <<: *node
+    ports: ["127.0.0.1:6086:6080"]
+    networks: [subnet-c]
+  gw-c:
+    <<: *gateway
+    ports: ["127.0.0.1:6087:6080"]
+    networks:
+      subnet-c:
+      link-bc: {ipv4_address: 10.71.23.3}
+      link-ca: {ipv4_address: 10.71.31.2}
+
+networks:
+  subnet-a: {ipam: {config: [{subnet: 10.71.1.0/24}]}}
+  subnet-b: {ipam: {config: [{subnet: 10.71.2.0/24}]}}
+  subnet-c: {ipam: {config: [{subnet: 10.71.3.0/24}]}}
+  link-ab: {ipam: {config: [{subnet: 10.71.12.0/24}]}}
+  link-bc: {ipam: {config: [{subnet: 10.71.23.0/24}]}}
+  link-ca: {ipam: {config: [{subnet: 10.71.31.0/24}]}}
